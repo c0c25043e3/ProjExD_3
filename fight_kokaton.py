@@ -172,7 +172,7 @@ def main():
     bird = Bird((300, 200))
     # bomb = Bomb((255, 0, 0), 10)
     bombs = [Bomb((255, 0, 0), 10) for _ in range(NUM_OF_BOMBS)]
-    beam = None  # ゲーム初期化時にはビームは存在しない
+    beams = []  #Beamクラスのインスタンスを複数扱うための空リスト
     score = Score()  #Scoreインスタンスを生成
     clock = pg.time.Clock()
     tmr = 0
@@ -182,7 +182,7 @@ def main():
                 return
             if event.type == pg.KEYDOWN and event.key == pg.K_SPACE:
                 # スペースキー押下でBeamクラスのインスタンス生成
-                beam = Beam(bird)            
+                beams.append(Beam(bird))            
         screen.blit(bg_img, [0, 0])
 
         for bomb in bombs:
@@ -196,22 +196,29 @@ def main():
                 pg.display.update()
                 time.sleep(1)
                 return
-
-        for idx, bomb in enumerate(bombs):
-            if beam is not None:
-                if beam.rct.colliderect(bomb.rct):
-                    beam = None
+        #追加機能2: 複数ビームと複数爆弾の衝突判定    
+        for iidx, beam in enumerate(beams):
+            if beam is None:
+                continue
+            for idx, bomb in enumerate(bombs):
+                if bomb is not None and beam.rct.colliderect(bomb.rct):
+                    beams[iidx] = None
                     bombs[idx] = None
-                    score.score += 1  #撃ち落としたら1点加算
+                    score.score += 1  # 新たなクラスを定義しないので無条件で1点加算
                     bird.change_img(6, screen)
                     pg.display.update()
+                    break
 
+        #追加機能2: Noneでないビームだけを残し、画面外に出たビームも削除する
+        beams = [beam for beam in beams if beam is not None]
         bombs = [bomb for bomb in bombs if bomb is not None]
 
         key_lst = pg.key.get_pressed()
         bird.update(key_lst, screen)
-        if beam is not None:
-            beam.update(screen)   
+        for beam in beams:
+            beam.update(screen)
+        # 追加機能2: 画面の範囲外に出たらリストから削除する
+        beams = [beam for beam in beams if check_bound(beam.rct) == (True, True)]   
         for bomb in bombs:
             bomb.update(screen)
         score.update(screen)  #スコアを描画
@@ -224,4 +231,4 @@ if __name__ == "__main__":
     pg.init()
     main()
     pg.quit()
-    sys.exit()
+    sys.exit() 
