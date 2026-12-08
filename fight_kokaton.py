@@ -140,6 +140,30 @@ class Bomb:
         self.rct.move_ip(self.vx, self.vy)
         screen.blit(self.img, self.rct)
 
+# 追加機能1:撃ち落とした爆弾の数を表示するScoreクラス
+class Score:
+    """
+    打ち落とした爆弾の数を表示するスコアに関するクラス
+    """
+    def __init__(self):
+        """
+        スコア表示用のフォント, 色, 初期スコア, 文字列Surfaceと座標を設定する
+        """
+        self.fonto = pg.font.Font(None, 50)  #フォントサイズ50
+        self.color = (0, 0, 255)  #文字の色を青(0,0,255)
+        self.score = 0  #スコアの初期値
+        self.img = self.fonto.render(f"Score: {self.score}",0, self.color)  #初期スコアのSurfaceを生成
+        self.rct = self.img.get_rect()  #Rectを取得
+        self.rct.center = (100, HEIGHT - 50)  #画面左下の中心座標に配置
+
+    def update(self, screen: pg.Surface):
+        """
+        現在のスコアを表示する文字列Surfaceを生成し, 画面に転送する
+        引数 screen：画面Surface
+        """
+        self.img = self.fonto.render(f"Score: {self.score}", 0, self.color)  #最新スコアでSurfaceを生成
+        screen.blit(self.img, self.rct)  #スコア表示のSurfaceを画面に描画    
+
 
 def main():
     pg.display.set_caption("たたかえ！こうかとん")
@@ -149,6 +173,7 @@ def main():
     # bomb = Bomb((255, 0, 0), 10)
     bombs = [Bomb((255, 0, 0), 10) for _ in range(NUM_OF_BOMBS)]
     beam = None  # ゲーム初期化時にはビームは存在しない
+    score = Score()  #Scoreインスタンスを生成
     clock = pg.time.Clock()
     tmr = 0
     while True:
@@ -167,15 +192,17 @@ def main():
                 fonto = pg.font.Font(None, 80)
                 txt = fonto.render("Game Over", True, (255, 0, 0))
                 screen.blit(txt, [WIDTH//2-150, HEIGHT//2])
+                score.update(screen)  #ゲームオーバー画面でも表示
                 pg.display.update()
                 time.sleep(1)
                 return
-            
-        for bomb in bombs:
+
+        for idx, bomb in enumerate(bombs):
             if beam is not None:
                 if beam.rct.colliderect(bomb.rct):
                     beam = None
-                    bomb = None
+                    bombs[idx] = None
+                    score.score += 1  #撃ち落としたら1点加算
                     bird.change_img(6, screen)
                     pg.display.update()
 
@@ -187,6 +214,7 @@ def main():
             beam.update(screen)   
         for bomb in bombs:
             bomb.update(screen)
+        score.update(screen)  #スコアを描画
         pg.display.update()
         tmr += 1
         clock.tick(50)
