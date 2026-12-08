@@ -164,6 +164,33 @@ class Score:
         self.img = self.fonto.render(f"Score: {self.score}", 0, self.color)  #最新スコアでSurfaceを生成
         screen.blit(self.img, self.rct)  #スコア表示のSurfaceを画面に描画    
 
+# 追加機能3: 爆弾打ち落とし時の爆発エフェクトクラス
+class Explosion:
+    """
+    爆発エフェクトに関するクラス
+    """
+    def __init__(self, bomb: "Bomb"):
+        """
+        爆発画像Surfaceリスト, 中心座標, 表示時間(life)を設定する
+        引数 bomb：爆発した爆弾（Bombインスタンス）
+        """
+        img0 = pg.image.load("fig/explosion.gif")  #explosion.gifを読み込み
+        img1 = pg.transform.flip(img0, True, True)  #上下左右に反転したSurfaceを生成
+        self.imgs = [img0, img1]  #2つのSurfaceをリストに格納
+        self.rct = self.imgs[0].get_rect()  #爆発画像のRectを取得
+        self.rct.center = bomb.rct.center  #爆発した爆弾の中心座標を設定
+        self.life = 30  #爆発の表示時間を設定
+
+    def update(self, screen: pg.Surface):
+        """
+        爆発経過時間を減算し，残り時間が正なら画像を切り替えて描画する
+        引数 screen：画面Surface
+        """
+        self.life -= 1  #表示時間lifeを1減算
+        if self.life > 0:  #lifeが正の間だけ描画
+            #5フレームごとに画像を切り替えて目がチラチラしないようにする
+            idx = (self.life // 5) % len(self.imgs)
+            screen.blit(self.imgs[idx], self.rct)
 
 def main():
     pg.display.set_caption("たたかえ！こうかとん")
@@ -173,6 +200,7 @@ def main():
     # bomb = Bomb((255, 0, 0), 10)
     bombs = [Bomb((255, 0, 0), 10) for _ in range(NUM_OF_BOMBS)]
     beams = []  #Beamクラスのインスタンスを複数扱うための空リスト
+    explosions = []  #Explosionインスタンス用の空リスト
     score = Score()  #Scoreインスタンスを生成
     clock = pg.time.Clock()
     tmr = 0
@@ -202,6 +230,7 @@ def main():
                 continue
             for idx, bomb in enumerate(bombs):
                 if bomb is not None and beam.rct.colliderect(bomb.rct):
+                    explosions.append(Explosion(bomb))  #衝突した爆弾の位置でExplosionを生成しリストに追加
                     beams[iidx] = None
                     bombs[idx] = None
                     score.score += 1  # 新たなクラスを定義しないので無条件で1点加算
@@ -212,6 +241,7 @@ def main():
         #追加機能2: Noneでないビームだけを残し、画面外に出たビームも削除する
         beams = [beam for beam in beams if beam is not None]
         bombs = [bomb for bomb in bombs if bomb is not None]
+        explosions = [exp for exp in explosions if exp.life > 0]  #lifeが0より大きいExplosionだけを残す
 
         key_lst = pg.key.get_pressed()
         bird.update(key_lst, screen)
@@ -221,6 +251,9 @@ def main():
         beams = [beam for beam in beams if check_bound(beam.rct) == (True, True)]   
         for bomb in bombs:
             bomb.update(screen)
+        # 追加機能3: 爆発エフェクトのupdateを呼び出して描画
+        for exp in explosions: 
+            exp.update(screen)
         score.update(screen)  #スコアを描画
         pg.display.update()
         tmr += 1
@@ -231,4 +264,4 @@ if __name__ == "__main__":
     pg.init()
     main()
     pg.quit()
-    sys.exit() 
+    sys.exit()
